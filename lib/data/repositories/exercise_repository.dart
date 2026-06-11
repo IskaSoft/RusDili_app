@@ -154,7 +154,12 @@ class ExerciseRepository {
     return _groupGrammarRows(rows);
   }
 
-  // ── Private grouping helpers ─────────────────────────────
+  // Public wrapper — library_provider standalone exercises üçin çagyrýar
+  List<Exercise> groupExerciseRowsPublic(
+    List<Map<String, dynamic>> exRows,
+    List<Map<String, dynamic>> optRows,
+  ) =>
+      _groupExerciseRows(exRows, optRows);
 
   List<Exercise> _groupExerciseRows(
     List<Map<String, dynamic>> exRows,

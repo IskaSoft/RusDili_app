@@ -4,6 +4,11 @@ import 'package:path/path.dart' as p;
 import '../../core/constants/db_constants.dart';
 import '../../core/utils/db_helper.dart';
 import 'database_seeder.dart';
+import 'database_seeder_course.dart';
+import 'database_seeder_a2.dart';
+import 'database_seeder_b1.dart';
+import 'database_seeder_library.dart';
+import 'database_seeder_core_vocab.dart';
 
 class DatabaseService {
   DatabaseService._internal();
@@ -58,20 +63,43 @@ class DatabaseService {
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    // Create all tables + indexes
     for (final sql in DbConstants.allCreateStatements) {
       await db.execute(sql);
     }
-    // Seed initial lesson/exercise/dialog data
-    await DatabaseSeeder.seed(db);
-    // DÜZEDIŞ #7: seedAllImages() _onCreate-da çagyrylmaýardy —
-    // DbHelper.getImageBlob() hemişe null gaýtarýardy.
+    await DatabaseSeeder.seed(db);           // A1 Sapak 01–10
+    await DatabaseSeederCourse.seed(db);     // A1 Kurs kitaby
+    await DatabaseSeederA2.seed(db);         // A2 Sapak 11–20
+    await DatabaseSeederB1.seed(db);         // B1 УРОК 21–28
+    await DatabaseSeederLibrary.seed(db);    // Kitaphana
+    await DatabaseSeederCoreVocab.seed(db);  // Işlikler, frazalar, baglaýjylar
     await DbHelper.seedAllImages();
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      // Migration to version 2 (future)
+      await DatabaseSeederCourse.seed(db);
+    }
+    if (oldVersion < 3) {
+      await DatabaseSeederA2.seed(db);
+    }
+    if (oldVersion < 4) {
+      try { await db.execute(DbConstants.migrationAddDialogCategory); } catch (_) {}
+      try { await db.execute(DbConstants.migrationAddExerciseStandalone); } catch (_) {}
+      await db.execute(DbConstants.createFavoritesTable);
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_favorites ON favorites(item_type, item_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_dialogs_category ON dialogs(category)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_vocab_category ON vocabulary(category)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_standalone ON exercises(is_standalone)');
+      await DatabaseSeederLibrary.seed(db);
+    }
+    if (oldVersion < 5) {
+      await DatabaseSeederA2.seed(db);
+    }
+    if (oldVersion < 6) {
+      await DatabaseSeederCoreVocab.seed(db);
+    }
+    if (oldVersion < 7) {
+      await DatabaseSeederB1.seed(db);
     }
   }
 
